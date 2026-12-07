@@ -520,7 +520,7 @@
     pctx.globalCompositeOperation = "source-atop";
     for (const m of c.marks) {
       const r = pw * 0.2;
-      pctx.save(); pctx.translate(pw / 2 + m.x * pw * 0.8, ph * (0.28 + m.y * 0.4)); pctx.rotate(m.r);
+      pctx.save(); pctx.translate(pw / 2 + m.x * pw * 0.8, ph * (0.52 + m.y)); pctx.rotate(m.r);
       const g = pctx.createRadialGradient(0, 0, 3, 0, 0, r);
       g.addColorStop(0, "rgba(255,30,40,.6)"); g.addColorStop(1, "rgba(255,30,40,0)");
       pctx.fillStyle = g; pctx.beginPath(); pctx.ellipse(0, 0, r, r * 0.85, 0, 0, Math.PI * 2); pctx.fill();
@@ -538,8 +538,8 @@
     ctx.shadowColor = "transparent";
     if (!c.cut && im) { ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; rrect(ctx, -pw / 2, -ph, pw, ph, 18); ctx.stroke(); }
 
-    outlined(c.c.name, 0, -112, 68, "#e21b3c", "#fff", 11, Math.max(pw, 300) - 10);
-    emoji(flag(c.c.code), 0, -46, 58);
+    outlined(c.c.name, 0, -136, 68, "#e21b3c", "#fff", 11, Math.max(pw, 300) - 10);
+    emoji(flag(c.c.code), 0, -72, 56);
 
     // slap counter badge
     if (c.slaps) {

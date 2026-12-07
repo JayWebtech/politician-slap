@@ -18,8 +18,13 @@ Then open http://localhost:5173. The camera only works on `localhost` or an `htt
 
 ## Add or change a president
 
-1. Put the photo in `public/img/<id>.jpg` (portrait photo, about 600px wide).
-2. Add a line to `public/data.js`, for example `{ id: "sudan", name: "Sudan", code: "SD", region: "East" }`.
+1. Put the photo in `public/img/<id>.jpg` (portrait photo, about 600px wide). This one is used on the picker screen.
+2. Make the cut-out (background removed) used in the game — this uses macOS's built-in subject lifting, no install needed:
+   ```bash
+   swift tools/cutout.swift public/img/<id>.jpg public/cut/<id>.png && sips -Z 360 public/cut/<id>.png
+   ```
+   If there is no cut-out, the game falls back to the normal photo.
+3. Add a line to `public/data.js`, for example `{ id: "sudan", name: "Sudan", code: "SD", region: "East" }`.
 
 The funny pop-up lines are also in `public/data.js` (`SLAP_LINES`, `RESPECT_LINES`).
 
