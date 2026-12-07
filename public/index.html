@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#120d0b" />
+  <title>Slap or Respect — Africa Edition</title>
+  <meta name="description" content="Rate African presidents on camera: slap 👋 or respect 👍. Record yourself and share the video." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- HOME -->
+  <section id="home" class="screen active">
+    <header class="hero">
+      <div class="hero-badge">Africa Edition 🌍</div>
+      <h1><span class="w-slap">SLAP</span> <small>or</small> <span class="w-respect">RESPECT</span></h1>
+      <p class="lede">Pick the countries and turn on your camera. Each president pops up: <b>slap 👋</b> the ones failing you with your real hand, give a <b>thumbs-up 👍</b> to the good ones. Then download the video and post it.</p>
+    </header>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2><span class="step">1</span> Pick the presidents</h2>
+        <span id="selCount" class="pill">0 selected</span>
+      </div>
+      <div class="chips" id="regionChips"></div>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Search a country…" autocomplete="off" aria-label="Search a country" />
+        <button class="btn ghost sm" id="selAll">All</button>
+        <button class="btn ghost sm" id="selRandom">Random 10 🎲</button>
+        <button class="btn ghost sm" id="selClear">Clear</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="step">2</span> Game settings</h2>
+      <div class="howto">
+        <div><b>👋</b><span><strong>Slap:</strong> swing your hand across the president's picture. Every swing is a slap — slap more, they suffer more.</span></div>
+        <div><b>👍</b><span><strong>Respect:</strong> hold a thumbs-up to the camera.</span></div>
+        <div><b>📱</b><span>Lean your phone against something and step back so your face and hands are in the picture.</span></div>
+      </div>
+      <div class="setting">
+        <div class="setting-label">Seconds per president</div>
+        <div class="seg small" id="durSeg">
+          <button data-v="3">3s</button><button data-v="5">5s</button><button data-v="8">8s</button>
+        </div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="optRecord" /> <span>🎥 Record my video</span></label>
+      <label class="toggle"><input type="checkbox" id="optMic" /> <span>🎙️ Record my voice</span></label>
+      <label class="toggle"><input type="checkbox" id="optShuffle" /> <span>🔀 Shuffle the order</span></label>
+    </div>
+
+    <div class="panel" id="hallPanel" hidden>
+      <h2>📊 Your all-time scores</h2>
+      <div class="hall">
+        <div><h3>👋 Most slapped</h3><ol id="hallShame"></ol></div>
+        <div><h3>👍 Most respected</h3><ol id="hallFame"></ol></div>
+      </div>
+    </div>
+
+    <p class="fineprint">Satire game, just for fun. Your camera video stays on your phone — nothing is uploaded.</p>
+
+    <div class="startbar">
+      <button class="btn primary big" id="startBtn" disabled>Start ▶</button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen">
+    <canvas id="stage" width="720" height="1280"></canvas>
+    <div class="hud-top">
+      <button class="iconbtn" id="quitBtn" aria-label="End game">✕</button>
+      <div class="rec" id="recDot" hidden><i></i>REC</div>
+    </div>
+    <div class="controls" id="tapControls">
+      <button class="act slap" id="slapBtn" aria-label="Slap">👋<span>SLAP</span></button>
+      <button class="act respect" id="respectBtn" aria-label="Respect">👍<span>RESPECT</span></button>
+    </div>
+    <div class="loading" id="loading" hidden><div class="spinner"></div><p id="loadingText">Starting camera…</p></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen">
+    <div class="res-wrap">
+      <h1 class="res-title">Your verdict 🌍</h1>
+      <div class="score">
+        <div class="score-box slap"><b id="resSlap">0</b><span>👋 Slapped</span></div>
+        <div class="score-box respect"><b id="resRespect">0</b><span>👍 Respected</span></div>
+        <div class="score-box pass"><b id="resPass">0</b><span>😐 Skipped</span></div>
+      </div>
+
+      <div id="videoBlock" class="panel" hidden>
+        <video id="resVideo" controls playsinline></video>
+        <div class="row">
+          <button class="btn primary" id="shareBtn">📤 Share</button>
+          <a class="btn" id="dlBtn" download>⬇️ Save video</a>
+        </div>
+        <p class="hint" id="videoHint"></p>
+      </div>
+
+      <div class="panel">
+        <ul class="verdicts" id="verdictList"></ul>
+      </div>
+
+      <div class="row">
+        <button class="btn primary" id="againBtn">🔁 Play again</button>
+        <button class="btn" id="homeBtn">🌍 Change countries</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
