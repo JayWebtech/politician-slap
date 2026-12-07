@@ -297,9 +297,12 @@
   const canvas = $("#stage");
   const ctx = canvas.getContext("2d");
   const imgCache = {};
-  const loadImg = (id) => imgCache[id] || (imgCache[id] = new Promise((res) => {
-    const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `img/${id}.jpg`;
-  }));
+  // cut-out (no background) first, the normal photo if there is none
+  const getImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  const loadImg = (id) => imgCache[id] || (imgCache[id] = (async () => {
+    const cut = await getImg(`cut/${id}.png`);
+    return cut ? { im: cut, cut: true } : { im: await getImg(`img/${id}.jpg`), cut: false };
+  })());
 
   let game = null, fx = [], shake = 0, flash = 0, flashColor = "#fff";
   let recorder = null, chunks = [], lastResult = null;
@@ -336,7 +339,7 @@
     $("#loading").hidden = true;
 
     game = {
-      queue: ids.map((id, i) => ({ c: byId[id], img: imgs[i] })),
+      queue: ids.map((id, i) => ({ c: byId[id], img: imgs[i].im, cut: imgs[i].cut })),
       idx: -1, phase: "countdown", t0: performance.now(), cur: null, results: [], lastBeep: 4, tracking,
     };
     fx = []; resetTracking();
@@ -375,7 +378,7 @@
     shake = clamp(14 + power * 8, 18, 40); flash = 0.55; flashColor = "#ff2a2a";
     sfx.slap(c.slaps);
     navigator.vibrate?.(35);
-    const cx = W / 2, cy = H - 300;
+    const cx = W / 2, cy = H - 260;
     fx.push({ type: "hand", t0: now, dur: 280, dir: c.hitDir });
     fx.push({ type: "word", t0: now, dur: 700, text: c.slaps >= 3 ? `x${c.slaps} COMBO!` : pick(["SLAP!", "POW!", "WHAM!", "KPAI!", "BOOM!"]), x: cx + rand(-120, 120), y: cy - 230 + rand(-30, 30), rot: rand(-0.3, 0.3), color: "#ffde3b", size: c.slaps >= 3 ? 76 : 92 });
     for (let i = 0; i < 9; i++) fx.push({ type: "emoji", t0: now, dur: 750, e: pick(["⭐", "💥", "✨", "💫"]), x: cx + rand(-60, 60), y: cy - 120, vx: rand(-9, 9), vy: rand(-14, -4), size: rand(30, 54) });
@@ -394,7 +397,7 @@
     sfx.respect();
     navigator.vibrate?.(15);
     for (let i = 0; i < 16; i++) fx.push({ type: "emoji", t0: now + i * 30, dur: 1300, e: pick(["👍", "❤️", "💚", "⭐", "🫡"]), x: W / 2 + rand(-200, 200), y: H - 120, vx: rand(-2, 2), vy: rand(-16, -9), size: rand(34, 60), grav: 0.25 });
-    fx.push({ type: "word", t0: now, dur: 1100, text: "RESPECT!", x: W / 2, y: H - 560, rot: rand(-0.1, 0.1), color: "#3dff8a", size: 92 });
+    fx.push({ type: "word", t0: now, dur: 1100, text: "RESPECT!", x: W / 2, y: H - 500, rot: rand(-0.1, 0.1), color: "#3dff8a", size: 92 });
     caption(pick(RESPECT_LINES), "#1fae5b", now);
     pressFx("#respectBtn");
   }
@@ -489,76 +492,76 @@
     }
   }
 
+  // the president: background removed, standing at the bottom like in the viral videos
+  const BOX_W = 330, BOX_H = 420;                          // max size on the 720x1280 stage
+  const pcan = document.createElement("canvas"), pctx = pcan.getContext("2d");
   function drawCard(now) {
     const c = game.cur; if (!c) return;
-    const cw = 400, ch = 500;
+    const im = c.img;
+    const sc = im ? Math.min(BOX_W / im.width, BOX_H / im.height) : 1;
+    const pw = im ? Math.round(im.width * sc) : BOX_W, ph = im ? Math.round(im.height * sc) : BOX_H;
     const age = now - c.appear;
-    let s = easeOutBack(clamp(age / 420, 0, 1));
+    const s = easeOutBack(clamp(age / 420, 0, 1));
     let yOff = 0;
-    if (c.leave) { const k = clamp((now - c.leave) / 320, 0, 1); yOff = k * k * 800; }
+    if (c.leave) { const k = clamp((now - c.leave) / 320, 0, 1); yOff = k * k * 700; }
     const hitAge = now - c.hitT;
     let rot = 0, dx = 0;
-    if (hitAge < 550) { const k = 1 - hitAge / 550; rot = c.hitDir * 0.28 * k * Math.cos(hitAge / 45); dx = c.hitDir * 70 * k * Math.cos(hitAge / 55); }
-    const cx = W / 2 + dx, cy = H - 36 - ch / 2 + yOff;
+    if (hitAge < 550) { const k = 1 - hitAge / 550; rot = c.hitDir * 0.28 * k * Math.cos(hitAge / 45); dx = c.hitDir * 60 * k * Math.cos(hitAge / 55); }
+    const bottom = H - 20 + yOff;
 
-    ctx.save();
-    ctx.translate(cx, cy + ch / 2); ctx.rotate(rot); ctx.scale(s, s); ctx.translate(0, -ch / 2);
-    // card + photo
-    ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
-    ctx.fillStyle = "#fff"; rrect(ctx, -cw / 2 - 8, -ch / 2 - 8, cw + 16, ch + 16, 26); ctx.fill();
-    ctx.shadowColor = "transparent";
-    ctx.save();
-    rrect(ctx, -cw / 2, -ch / 2, cw, ch, 20); ctx.clip();
-    if (c.img) {
-      const iw = c.img.width, ih = c.img.height, sc = Math.max(cw / iw, ch / ih);
-      const dw = iw * sc, dh = ih * sc;
-      ctx.drawImage(c.img, -dw / 2, -ch / 2 - Math.max(0, (dh - ch) * 0.12), dw, dh);  // keep the face near the top
-    } else { ctx.fillStyle = "#333"; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); }
-    // red slap marks
+    // paint the person + slap marks off-screen, so the marks stay on the person only
+    if (pcan.width !== pw || pcan.height !== ph) { pcan.width = pw; pcan.height = ph; }
+    pctx.clearRect(0, 0, pw, ph);
+    if (im) {
+      if (c.cut) pctx.drawImage(im, 0, 0, pw, ph);
+      else { pctx.save(); rrect(pctx, 0, 0, pw, ph, 18); pctx.clip(); pctx.drawImage(im, 0, 0, pw, ph); pctx.restore(); }
+    } else { pctx.fillStyle = "#333"; pctx.fillRect(0, 0, pw, ph); }
+    pctx.save();
+    pctx.globalCompositeOperation = "source-atop";
     for (const m of c.marks) {
-      ctx.save(); ctx.translate(m.x * cw, m.y * ch); ctx.rotate(m.r);
-      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
-      g.addColorStop(0, "rgba(255,30,40,.55)"); g.addColorStop(1, "rgba(255,30,40,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 70, 58, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = 0.55; emoji("🖐️", 0, 0, 70);
-      ctx.restore();
+      const r = pw * 0.2;
+      pctx.save(); pctx.translate(pw / 2 + m.x * pw * 0.8, ph * (0.28 + m.y * 0.4)); pctx.rotate(m.r);
+      const g = pctx.createRadialGradient(0, 0, 3, 0, 0, r);
+      g.addColorStop(0, "rgba(255,30,40,.6)"); g.addColorStop(1, "rgba(255,30,40,0)");
+      pctx.fillStyle = g; pctx.beginPath(); pctx.ellipse(0, 0, r, r * 0.85, 0, 0, Math.PI * 2); pctx.fill();
+      pctx.globalAlpha = 0.5; pctx.font = `${Math.round(r)}px ${EMOJI}`; pctx.textAlign = "center"; pctx.textBaseline = "middle"; pctx.fillText("🖐️", 0, 0);
+      pctx.restore();
     }
-    // bottom shade for the name
-    const sh = ctx.createLinearGradient(0, ch / 2 - 210, 0, ch / 2);
-    sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(1, "rgba(0,0,0,.65)");
-    ctx.fillStyle = sh; ctx.fillRect(-cw / 2, ch / 2 - 210, cw, 210);
-    if (c.respected) { ctx.fillStyle = "rgba(31,174,91,.18)"; ctx.fillRect(-cw / 2, -ch / 2, cw, ch); }
-    ctx.restore();
+    if (c.respected) { pctx.fillStyle = "rgba(61,220,132,.16)"; pctx.fillRect(0, 0, pw, ph); }
+    pctx.restore();
 
-    // verdict border
-    if (c.slaps || c.respected) {
-      ctx.lineWidth = 10; ctx.strokeStyle = c.slaps ? "#e8323c" : "#1fae5b";
-      rrect(ctx, -cw / 2 - 4, -ch / 2 - 4, cw + 8, ch + 8, 24); ctx.stroke();
-    }
-    outlined(c.c.name, 0, ch / 2 - 128, 74, "#e21b3c", "#fff", 12, cw - 30);
-    emoji(flag(c.c.code), 0, ch / 2 - 52, 66);
+    ctx.save();
+    ctx.translate(W / 2 + dx, bottom); ctx.rotate(rot); ctx.scale(s, s);
+    ctx.shadowColor = c.slaps ? "rgba(255,40,40,.9)" : c.respected ? "rgba(61,220,132,.9)" : "rgba(0,0,0,.6)";
+    ctx.shadowBlur = c.slaps || c.respected ? 28 : 22; ctx.shadowOffsetY = 6;
+    ctx.drawImage(pcan, -pw / 2, -ph);
+    ctx.shadowColor = "transparent";
+    if (!c.cut && im) { ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; rrect(ctx, -pw / 2, -ph, pw, ph, 18); ctx.stroke(); }
+
+    outlined(c.c.name, 0, -112, 68, "#e21b3c", "#fff", 11, Math.max(pw, 300) - 10);
+    emoji(flag(c.c.code), 0, -46, 58);
 
     // slap counter badge
     if (c.slaps) {
-      ctx.save(); ctx.translate(cw / 2 - 10, -ch / 2 + 10); ctx.rotate(0.18);
+      ctx.save(); ctx.translate(pw / 2 - 6, -ph + 40); ctx.rotate(0.18);
       const pulse = 1 + Math.max(0, 1 - hitAge / 200) * 0.35; ctx.scale(pulse, pulse);
-      ctx.fillStyle = "#e8323c"; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e8323c"; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = 6; ctx.strokeStyle = "#fff"; ctx.stroke();
-      outlined(`👋${c.slaps}`, 0, 2, 34, "#fff", "#7a1016", 5);
+      outlined(`👋${c.slaps}`, 0, 2, 30, "#fff", "#7a1016", 5);
       ctx.restore();
     }
     // stamp when respected
     if (c.respected) {
       const k = clamp((now - (c.end - 1300)) / 250, 0, 1);
-      ctx.save(); ctx.translate(0, -60); ctx.rotate(-0.18); ctx.scale(2.4 - 1.4 * k, 2.4 - 1.4 * k); ctx.globalAlpha = k;
-      emoji("👍", 0, 0, 160);
+      ctx.save(); ctx.translate(0, -ph * 0.6); ctx.rotate(-0.18); ctx.scale(2.2 - 1.2 * k, 2.2 - 1.2 * k); ctx.globalAlpha = k;
+      emoji("👍", 0, 0, 130);
       ctx.restore();
     }
-    // time bar on top of the card
+    // time bar above the head
     if (!c.leave) {
-      const left = clamp((c.end - now) / (prefs.duration * 1000), 0, 1);
-      ctx.fillStyle = "rgba(0,0,0,.5)"; rrect(ctx, -cw / 2, -ch / 2 - 34, cw, 14, 7); ctx.fill();
-      ctx.fillStyle = left < 0.3 ? "#e8323c" : "#f6b81a"; rrect(ctx, -cw / 2, -ch / 2 - 34, Math.max(14, cw * left), 14, 7); ctx.fill();
+      const left = clamp((c.end - now) / (prefs.duration * 1000), 0, 1), bw = 240;
+      ctx.fillStyle = "rgba(0,0,0,.5)"; rrect(ctx, -bw / 2, -ph - 30, bw, 12, 6); ctx.fill();
+      ctx.fillStyle = left < 0.3 ? "#e8323c" : "#f6b81a"; rrect(ctx, -bw / 2, -ph - 30, Math.max(12, bw * left), 12, 6); ctx.fill();
     }
     ctx.restore();
   }
@@ -581,9 +584,9 @@
       } else if (f.type === "hand") {
         // a giant hand swiping across the card
         const x = f.dir > 0 ? -150 + k * (W + 300) : W + 150 - k * (W + 300);
-        ctx.translate(x, H - 420); ctx.rotate(f.dir * (-0.5 + k * 0.6)); if (f.dir < 0) ctx.scale(-1, 1);
+        ctx.translate(x, H - 340); ctx.rotate(f.dir * (-0.5 + k * 0.6)); if (f.dir < 0) ctx.scale(-1, 1);
         ctx.globalAlpha = Math.sin(k * Math.PI);
-        emoji("🖐️", 0, 0, 230);
+        emoji("🖐️", 0, 0, 200);
       } else if (f.type === "caption") {
         const a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1;
         ctx.globalAlpha = a;
